@@ -1,0 +1,131 @@
+{
+  "name": "01 - Lead Capture to CRM & Slack Alert",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-capture",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Normalize & Score Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst email = (b.email || '').trim().toLowerCase();\nconst budget = Number(b.budget || 0);\nconst score = (budget >= 2000 ? 50 : 20) + (email && !email.endsWith('@gmail.com') ? 30 : 10) + (b.company ? 20 : 0);\nreturn [{ json: { name: b.name || 'Unknown', email, company: b.company || 'N/A', budget, source: b.source || 'website', score, tier: score >= 70 ? 'HOT' : 'STANDARD', receivedAt: new Date().toISOString() } }];"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Create CRM Record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CRM_API_URL}}/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.CRM_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Notify Slack #leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.SLACK_WEBHOOK_URL}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: '[' + $json.tier + ' LEAD | Score ' + $json.score + '] ' + $json.name + ' (' + $json.company + ') - ' + $json.email + ' | Budget: $' + $json.budget }) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Create CRM Record",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Slack #leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "ledgerstudiocompany-starter-kit"
+  },
+  "tags": [
+    {
+      "name": "sales"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "slack"
+    },
+    {
+      "name": "webhook"
+    }
+  ]
+}
