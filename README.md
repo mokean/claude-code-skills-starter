@@ -12,6 +12,8 @@ Stop rewriting the same engineering instructions every session. Drop these into 
 ![Sample n8n lead capture workflow: webhook, normalize and score, CRM record and Slack alert](./assets/lead_capture_workflow_sample.png)
 
 *Sample diagram of the included n8n blueprint. Built with sample data.*
+> **Check your rules in the browser:** [Agent Rules Studio](https://mokean.github.io/agent-rules-studio/) is a free in-browser auditor & converter for `CLAUDE.md`, `AGENTS.md`, and Cursor `.mdc` rules. Optional [$29 Pro tier](https://ledgerstudiocompany.gumroad.com/l/agent-rules-studio-pro) adds drift reports, slimming & a 7-agent ZIP bundle.
+
 
 ## What's Included (Free Starter Pack)
 
